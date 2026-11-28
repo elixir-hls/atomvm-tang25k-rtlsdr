@@ -17,6 +17,7 @@ use EHLS, blocks: [EHLS.USBHost]
 RTLSDR.open(82_500_000, 0)   # bus reset (and a PHY reset if it does not answer), enumeration
                              # (directly or behind a hub), RTL2832U + R82xx init at 960 kS/s;
                              # gain in 0.1 dB, 0 = the tuner's AGC
+RTLSDR.open(82_500_000, 0, 2_400_000)   # at another sample rate (225,001..300,000 or 900,001..3,200,000)
 RTLSDR.start()               # the bulk IN engine on: IQ bytes (I, Q, I, Q, offset binary)
 RTLSDR.tune(80_000_000)      # true when the tuner's PLL locked
 RTLSDR.gain(402)             # tuner gain while streaming (0 = AGC)

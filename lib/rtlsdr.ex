@@ -36,6 +36,7 @@ defmodule RTLSDR do
   """
   import Bitwise
 
+  # the default sample rate (the FM radio's)
   @rate 960_000
   @iq_ep 1
 
@@ -101,17 +102,21 @@ defmodule RTLSDR do
 
   @doc """
   Bus reset (and a PHY reset if it does not answer), enumeration (directly or behind a hub),
-  RTL2832U + R82xx init at `freq` Hz, 960 kS/s zero-IF IQ. `gain`: tuner gain in 0.1 dB,
-  0 = the tuner's AGC.
+  RTL2832U + R82xx init at `freq` Hz, zero-IF IQ at `rate` samples a second (960 kS/s by default; as librtlsdr,
+  225,001..300,000 or 900,001..3,200,000, the IF filter as wide as the rate). `gain`: tuner gain in 0.1 dB, 0 = the
+  tuner's AGC.
   """
-  def open(freq, gain) do
+  def open(freq, gain, rate \\ @rate) do
+    unless (rate > 225_000 and rate <= 300_000) or (rate > 900_000 and rate <= 3_200_000),
+      do: raise(ArgumentError, "RTLSDR.open: a sample rate of 225,001..300,000 or 900,001..3,200,000, got #{rate}")
+
     usb = usb()
     usb.bulk_in_stop()
 
     with :ok <- reset(usb),
          {:ok, addr, _dev} <- enumerate(usb) do
       :erlang.put(:rtlsdr_addr, addr)
-      r = live_init(freq, gain)
+      r = live_init(freq, gain, rate)
       if r.n_fail > 0 or r.freq_ok == 0, do: {:error, {:init, r.n_fail}}, else: :ok
     end
   end
@@ -598,7 +603,7 @@ defmodule RTLSDR do
   # -- the init: librtlsdr's order (zero-IF, as the FM radio uses it) --
 
   @doc false
-  def live_init(rf, g) do
+  def live_init(rf, g, rate \\ @rate) do
     :erlang.put(:rtlsdr_n_ctrl, 0)
     :erlang.put(:rtlsdr_n_fail, 0)
     :erlang.put(:rtlsdr_regs, :erlang.make_tuple(@nregs, 0))
@@ -608,11 +613,11 @@ defmodule RTLSDR do
     i2c_repeater(1)
     init_ok = tuner_init()
     # the IF filter for the rate first: set_freq's lo = rf + int_freq uses its IF
-    set_if_freq(set_bandwidth(@rate))
+    set_if_freq(set_bandwidth(rate))
     freq_ok = set_freq(rf)
     gain_total = set_gain(g)
     i2c_repeater(0)
-    set_sample_rate(@rate)
+    set_sample_rate(rate)
     reset_buffer()
 
     %{n_ctrl: :erlang.get(:rtlsdr_n_ctrl), n_fail: :erlang.get(:rtlsdr_n_fail),
