@@ -107,7 +107,7 @@ defmodule RTLSDR do
   tuner's AGC.
   """
   def open(freq, gain, rate \\ @rate) do
-    unless (rate > 225_000 and rate <= 300_000) or (rate > 900_000 and rate <= 3_200_000),
+    unless is_integer(rate) and ((rate > 225_000 and rate <= 300_000) or (rate > 900_000 and rate <= 3_200_000)),
       do: raise(ArgumentError, "RTLSDR.open: a sample rate of 225,001..300,000 or 900,001..3,200,000, got #{rate}")
 
     usb = usb()
