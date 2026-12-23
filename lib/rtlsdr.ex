@@ -15,7 +15,7 @@
 defmodule RTLSDR do
   @moduledoc """
   An RTL-SDR (RTL2832U + R820T / R828D) driver in Elixir, on the USB host of
-  atomvm-tang25k-usb-host (`:usb_host`). Elixir opens and tunes the device; once started,
+  ehls_usb_host (`:usb_host`). Elixir opens and tunes the device; once started,
   its IQ goes from the host's bulk IN engine into the pipeline's `usb_bulk_in()` without
   passing through the CPU.
 

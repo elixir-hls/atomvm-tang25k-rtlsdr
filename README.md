@@ -1,14 +1,14 @@
-# atomvm-tang25k-rtlsdr
+# ehls_rtlsdr
 
 An RTL-SDR (RTL2832U + R820T / R828D) driver for
-[atomvm-tang25k-hls](https://github.com/elixir-hls/atomvm-tang25k-hls) (with [elixir-hls](https://github.com/elixir-hls/elixir-hls)), on the USB
-host of [atomvm-tang25k-usb-host](https://github.com/elixir-hls/atomvm-tang25k-usb-host): Elixir
+[ehls_tang25k_riscv](https://github.com/elixir-hls/ehls_tang25k_riscv) (with [elixir-hls](https://github.com/elixir-hls/elixir-hls)), on the USB
+host of [ehls_usb_host](https://github.com/elixir-hls/ehls_usb_host): Elixir
 opens and tunes the RTL-SDR, its IQ goes from the host's bulk IN engine into an FPGA pipeline
 (`usb_bulk_in()`) without passing through the CPU.
 
 ```elixir
-# the application's mix.exs: this package (it brings the USB host, atomvm_tang25k_usb_host)
-{:atomvm_tang25k_rtlsdr, "~> 0.1"}
+# the application's mix.exs: this package (it brings the USB host, ehls_usb_host)
+{:ehls_rtlsdr, "~> 0.1"}
 ```
 
 ```elixir
@@ -27,15 +27,15 @@ RTLSDR.stop()
 ```
 
 The driver is Elixir (lib/rtlsdr.ex), on the USB host's Elixir API (`:usb_host` of
-atomvm-tang25k-usb-host: control transfers for the chips' registers, the bulk IN engine for
+ehls_usb_host: control transfers for the chips' registers, the bulk IN engine for
 the IQ). It sets the RTL2832U up and drives the R82xx tuner through the RTL2832U's I2C, as
 librtlsdr does: the tuner's registers are kept in a shadow, and the PLL setup reads the VCO
 fine tune and the lock bit back and retries, so the values written depend on the tuner's
 answers. The shadow and the device's address live in the process that called `open/2`: tune
 and set the gain from that process.
 
-It depends on atomvm-tang25k-usb-host, which comes with it as a dependency (above); an application run with
-the scripts by hand names both in its hls.env (`EHLS_BLOCKS=../atomvm-tang25k-usb-host:../atomvm-tang25k-rtlsdr`).
+It depends on ehls_usb_host, which comes with it as a dependency (above); an application run with
+the scripts by hand names both in its hls.env (`EHLS_BLOCKS=../ehls_usb_host:../ehls_rtlsdr`).
 
 ## Checks
 
@@ -57,7 +57,7 @@ memory and summed up.
 
 ```sh
 cd examples
-H=../../atomvm-tang25k-hls/scripts
+H=../../ehls_tang25k_riscv/scripts
 $H/build_kernel.sh lib/sdr_capture.ex && $H/build_soc.sh && $H/build_atomvm.sh && $H/flash.sh vm lib
 $H/build_ex.sh sdr_capture SdrCapture && $H/run.sh sdr_capture
 ```
@@ -69,5 +69,5 @@ GPL-2.0-or-later (see [LICENSE](LICENSE)): the driver (lib/rtlsdr.ex) is a port 
 copyrights are at the top of the file. Up to 0.1.0 the package was marked Apache-2.0 by mistake.
 
 An application built with this package (its AVM pack) goes out under the GPL as a whole; with
-Apache-2.0 packages (elixir_hls, atomvm_tang25k_hls, atomvm_tang25k_usb_host, ...) that is the
+Apache-2.0 packages (elixir_hls, ehls_tang25k_riscv, ehls_usb_host, ...) that is the
 GPL-3.0-or-later.
