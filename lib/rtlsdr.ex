@@ -14,16 +14,16 @@
 
 defmodule RTLSDR do
   @moduledoc """
-  An RTL-SDR (RTL2832U + R820T / R828D) driver in Elixir, on the USB host of
-  ehls_usb_host (`:usb_host`). Elixir opens and tunes the device; once started,
-  its IQ goes from the host's bulk IN engine into the pipeline's `usb_bulk_in()` without
+  An RTL-SDR (RTL2832U + R820T / R828D) driver in Elixir, on a USB host the application's config
+  names (`RTLSDR.USB`): the one in the FPGA of ehls_usb_host, or Linux's. Elixir opens and tunes the
+  device; once started, its IQ goes from the host into the pipeline's `usb_bulk_in()` without
   passing through the CPU.
 
       RTLSDR.open(82_500_000, 0)   # bus reset, enumeration, RTL2832U + R82xx init at 960 kS/s
       RTLSDR.start()               # IQ bytes (I, Q, I, Q, offset binary) into the pipeline
       RTLSDR.tune(80_000_000)      # true when the tuner's PLL locked
-      RTLSDR.stats()               # {packets, naks, errors} of the bulk IN engine
-      RTLSDR.debug()               # the USB host's state (`:usb_host.debug/0`)
+      RTLSDR.stats()               # %{transfers: n, errors: n} of the stream
+      RTLSDR.debug()               # the USB host's state
       RTLSDR.stop()
 
   The tuner driver follows librtlsdr (rtlsdr.c, tuner_r82xx.c) as the earlier C port of
@@ -35,6 +35,10 @@ defmodule RTLSDR do
   tune and gain from one process.
   """
   import Bitwise
+
+  # the USB host (RTLSDR.USB); tests put a mock in :rtlsdr_usb
+  @compile {:no_warn_undefined, :usb_host}
+  @usb Application.compile_env(:ehls_rtlsdr, :usb, :usb_host)
 
   # the default sample rate (the FM radio's)
   @rate 960_000
@@ -143,17 +147,20 @@ defmodule RTLSDR do
     total
   end
 
-  @doc "{packets, naks, errors} of the bulk IN engine."
-  def stats, do: usb().bulk_in_stats()
+  @doc "What the stream did since its start: transfers (packets on the host in the FPGA) and errors."
+  def stats do
+    {transfers, _naks, errors} = usb().bulk_in_stats()
+    %{transfers: transfers, errors: errors}
+  end
 
-  @doc "The USB host's state (`:usb_host.debug/0`)."
+  @doc "The USB host's state, to print."
   def debug, do: usb().debug()
 
-  # -- the USB host (a module with :usb_host's functions; tests put a mock in :rtlsdr_usb) --
+  # -- the USB host --
 
   defp usb do
     case :erlang.get(:rtlsdr_usb) do
-      :undefined -> :usb_host
+      :undefined -> @usb
       m -> m
     end
   end
