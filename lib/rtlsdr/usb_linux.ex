@@ -48,7 +48,8 @@ defmodule RTLSDR.USB.Linux do
 
   @impl true
   def bulk_in_start(_address, endpoint, _toggle) do
-    with {:ok, stream} <- Stream.start(dev(), 0x80 + endpoint, prepare: &empty_fifo/0) do
+    with %{} <- Process.get(__MODULE__, {:error, :not_open}),
+         {:ok, stream} <- Stream.start(dev(), 0x80 + endpoint, prepare: &empty_fifo/0) do
       Process.put(__MODULE__, %{Process.get(__MODULE__) | stream: stream})
       :ok
     end

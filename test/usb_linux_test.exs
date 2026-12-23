@@ -19,6 +19,7 @@ defmodule RTLSDR.USB.LinuxTest do
     Process.put(:rtlsdr_usb, RTLSDR.USB.Linux)
     usb = RTLSDR.USB.Linux
     assert usb.bulk_in_stop() == :ok
+    assert RTLSDR.start() == {:error, :not_open}
     assert {:ok, 7, _} = usb.enumerate()
     assert usb.ctrl_in(7, <<0xC0, 0, 0x2148::little-16, 0x0100::little-16, 2::little-16>>, 2) == {:ok, inspect({7, 0xC0, 0, 0x2148, 0x0100, 2})}
     assert usb.ctrl_out(7, <<0x40, 0, 1::little-16, 0x0610::little-16, 1::little-16>>, <<9>>) == :ok
