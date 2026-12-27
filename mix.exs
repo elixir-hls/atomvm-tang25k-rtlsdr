@@ -4,7 +4,7 @@ defmodule EHLSRTLSDR.MixProject do
   def project do
     [
       app: :ehls_rtlsdr,
-      version: "0.2.0-dev",
+      version: "0.2.0",
       elixir: "~> 1.18",
       elixirc_paths: ["lib"],
       deps: deps(),
@@ -12,7 +12,7 @@ defmodule EHLSRTLSDR.MixProject do
       package: [
         licenses: ["GPL-2.0-or-later"],
         links: %{"GitHub" => "https://github.com/elixir-hls/ehls_rtlsdr"},
-        files: ~w(lib mix.exs README.md LICENSE),
+        files: ~w(lib mix.exs README.md CHANGELOG.md LICENSE),
         exclude_patterns: [~r/__pycache__/, ~r/\.pyc$/]
       ]
     ]
