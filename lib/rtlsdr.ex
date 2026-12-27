@@ -106,9 +106,9 @@ defmodule RTLSDR do
 
   @doc """
   Bus reset (and a PHY reset if it does not answer), enumeration (directly or behind a hub),
-  RTL2832U + R82xx init at `freq` Hz, zero-IF IQ at `rate` samples a second (960 kS/s by default; as librtlsdr,
-  225,001..300,000 or 900,001..3,200,000, the IF filter as wide as the rate). `gain`: tuner gain in 0.1 dB, 0 = the
-  tuner's AGC.
+  RTL2832U + R82xx init. The IQ is centred on `freq` Hz, higher frequencies positive, at `rate` samples a second (960 kS/s
+  by default; as librtlsdr, 225,001..300,000 or 900,001..3,200,000, the IF filter as wide as the rate). `gain`: tuner gain
+  in 0.1 dB, 0 = the tuner's AGC.
   """
   def open(freq, gain, rate \\ @rate) do
     unless is_integer(rate) and ((rate > 225_000 and rate <= 300_000) or (rate > 900_000 and rate <= 3_200_000)),
@@ -607,7 +607,16 @@ defmodule RTLSDR do
     rtl_wr(@usbb, @usb_epa_ctl, 0x0000, 2)
   end
 
-  # -- the init: librtlsdr's order (zero-IF, as the FM radio uses it) --
+  # The R82xx gives its signal 3.57 MHz up (low-IF) on the RTL2832U's I input alone, the oscillator above the signal, so with
+  # its spectrum the other way round. As librtlsdr's rtlsdr_open for these tuners: zero-IF off, the I input alone, the spectrum
+  # turned back. Without it a signal above `freq` comes out below 0 Hz (I and Q as if swapped), and the Q input's noise with it.
+  defp low_if do
+    demod_wr(1, 0xB1, 0x1A, 1)
+    demod_wr(0, 0x08, 0x4D, 1)
+    demod_wr(1, 0x15, 0x01, 1)
+  end
+
+  # -- the init: librtlsdr's order --
 
   @doc false
   def live_init(rf, g, rate \\ @rate) do
@@ -617,6 +626,7 @@ defmodule RTLSDR do
     :erlang.put(:rtlsdr_has_lock, 0)
     :erlang.put(:rtlsdr_int_freq, 3_570_000)
     init_baseband(@baseband)
+    low_if()
     i2c_repeater(1)
     init_ok = tuner_init()
     # the IF filter for the rate first: set_freq's lo = rf + int_freq uses its IF

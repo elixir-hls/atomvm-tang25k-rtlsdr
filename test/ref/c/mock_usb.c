@@ -31,7 +31,7 @@ int main(int argc, char **argv)
     if (argc != 5) return 2;
     seed = (uint32_t)atoi(argv[1]);
     rtlsdr_params_t p = { .rf_hz = (uint32_t)atoi(argv[2]), .gain_tenths = (uint32_t)atoi(argv[3]),
-                          .rate = 960000, .flags = RTLSDR_F_ZERO_IF };
+                          .rate = 960000, .flags = 0 };
     static rtlsdr_result_t r;
     rtlsdr_live_init(&p, &r);
     printf("init n_ctrl=%u n_fail=%u init_ok=%u freq_ok=%u gain=%u\n", r.n_ctrl, r.n_fail, r.init_ok, r.freq_ok, r.gain_total);
