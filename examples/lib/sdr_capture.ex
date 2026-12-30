@@ -15,10 +15,10 @@ defmodule SdrCapture do
     IO.puts("rtlsdr: open at #{freq} Hz: #{inspect(RTLSDR.open(freq, 0))}")
     :ok = RTLSDR.start()
     :timer.sleep(200)
-    {p0, _, _} = RTLSDR.stats()
+    %{transfers: p0} = RTLSDR.stats()
     :timer.sleep(1000)
-    {p1, naks, errs} = RTLSDR.stats()
-    IO.puts("rtlsdr: #{p1 - p0} packets in 1 s (#{(p1 - p0) * 512} bytes), naks #{naks}, errors #{errs}")
+    %{transfers: p1, errors: errs} = RTLSDR.stats()
+    IO.puts("rtlsdr: #{p1 - p0} packets in 1 s (#{(p1 - p0) * 512} bytes), errors #{errs}")
     bin = iq(:out, 4096 * 4)
     bytes = for <<w::little-32 <- bin>>, do: w &&& 0xFF
     {is, qs} = split_iq(bytes, [], [])
